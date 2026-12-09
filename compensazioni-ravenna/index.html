@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ravenna: le compensazioni del rigassificatore – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<script src="../assets/hbar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Ravenna: le compensazioni del rigassificatore</h1>
+    <p class="r-sub">Milioni di euro, interventi previsti dal Protocollo d'intesa Comune-Snam (tetto di 10 milioni)</p>
+  </header>
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+  <figure class="r-chart" id="ch">
+    <div class="r-key" id="key" style="margin:0 0 8px"></div>
+  </figure>
+  <p class="r-note">Il Protocollo d'intesa del 14/11/2023 fissa le compensazioni «per un importo non superiore a 10 milioni di euro» e indica quattro interventi. Per il solo LED esiste una convenzione (2024) con l'importo: 3.931.450 euro, IVA inclusa, versati da Snam in un'unica rata entro il 28/02/2024. Gli importi delle altre tre voci non compaiono nei documenti consultati e vanno confermati dal Comune.</p>
+  <footer class="r-foot">
+    <span>Fonte: Protocollo d'intesa Comune di Ravenna-Snam del 14/11/2023; convenzione sull'illuminazione pubblica, 2024</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var R = Radar;
+  var LIGHT = "var(--blue-4)";
+  var DETT = {
+    "doc": [["Punti luce LED", "10.298"], ["Risparmio stimato", "3.199.254 kWh l'anno"], ["Pagamento", "rata unica, entro il 28/02/2024"]]
+  };
+  R.loadCSV("../data/compensazioni-ravenna.csv").then(function (rows) {
+    var items = rows.map(function (r) {
+      var raw = String(r["importo_mln_eur"]).trim(), dec = (raw.split(",")[1] || "").length, v = R.num(raw);
+      var f = function (x) { return R.fmt(x, dec); }, doc = r["stato"] === "documentato";
+      return { k: r["voce"], v: v, text: f(v), fmt: f, doc: doc, fill: doc ? null : LIGHT,
+        tip: { title: r["voce"], value: f(v), unit: "milioni di euro", rows: doc ? DETT.doc : null,
+          note: doc ? "Importo da convenzione (3.931.450 euro, IVA inclusa)" : "Importo non verificato nei documenti consultati" } };
+    }).sort(function (a, b) { return b.v - a.v; });
+    var led = items.filter(function (d) { return d.doc; })[0];
+    d3.select("#key").html('<span><i class="sw" style="background:var(--blue)"></i>Importo da convenzione</span><span><i class="sw" style="background:' + LIGHT + '"></i>Importo da verificare</span>');
+    d3.select("#big-label").text("milioni di euro per la riqualificazione LED di 10.298 punti luce: l'unica voce con importo documentato");
+    var bn = d3.select("#big-num"), f2 = function (v) { return R.fmt(v, 2); };
+    if (R.reduced) bn.text(f2(led.v)); else { bn.text(f2(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bn, led.v, f2, "play"); }); }
+    R.hbar(document.getElementById("ch"), items, {
+      max: d3.max(items, function (d) { return d.v; }),
+      title: "Interventi di compensazione del rigassificatore di Ravenna",
+      aria: "Barre orizzontali, milioni di euro: " + items.map(function (d) { return d.k + " " + d.text + (d.doc ? "" : " (da verificare)"); }).join("; ") + "."
+    });
+  }).catch(function (e) { R.fail("#ch", e); });
+})();
+</script>
+</body>
+</html>

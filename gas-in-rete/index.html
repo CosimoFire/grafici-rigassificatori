@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quanto gas immettono in rete i rigassificatori italiani – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<script src="../assets/hbar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Quanto gas immettono in rete i rigassificatori italiani</h1>
+    <p class="r-sub">Media mensile, milioni di metri cubi, dicembre 2025-novembre 2026 (in parentesi la quota sul totale)</p>
+  </header>
+  <div class="r-big" id="big" aria-hidden="true">
+    <span class="r-big__num" id="big-num">&nbsp;</span>
+    <span class="r-big__label" id="big-label"></span>
+  </div>
+  <figure class="r-chart" id="ch"></figure>
+  <p class="r-note">Terminali collegati alla rete: Cavarzere (Adriatic LNG, Rovigo), Piombino, Livorno (OLT), Ravenna, Panigaglia. Conversione energia-volume a 10,57 kWh/m³ (incertezza di circa il 2%). Dati non definitivi.</p>
+  <footer class="r-foot">
+    <span>Fonte: elaborazione su dati Snam Rete Gas, Jarvis</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var R = Radar, f0 = function (v) { return R.fmt(v, 0); };
+  R.loadCSV("../data/gas-in-rete.csv").then(function (rows) {
+    var all = rows.map(function (r) { return { k: r["terminale"], gwh: R.num(r["media_mensile_GWh"]), v: R.num(r["media_mensile_mln_m3"]), q: R.num(r["quota_pct"]) }; })
+      .sort(function (a, b) { return b.v - a.v; });
+    var tot = d3.sum(all, function (d) { return d.v; });
+    var items = all.map(function (d) {
+      var f = function (v) { return f0(v) + " (" + f0(d.q) + "%)"; };
+      return { k: d.k, v: d.v, text: f(d.v), fmt: f,
+        tip: { title: d.k, value: f0(d.v), unit: "milioni di m³ al mese", rows: [["Quota sul totale", R.fmt(d.q, 1) + "%"], ["Energia", f0(d.gwh) + " GWh al mese"]] } };
+    });
+    d3.select("#big-label").text("milioni di metri cubi al mese in media: i cinque terminali insieme. Cavarzere da solo ne immette " + f0(all[0].q) + "%");
+    var bn = d3.select("#big-num");
+    if (R.reduced) bn.text(f0(tot)); else { bn.text(f0(0)); R.onFirstView(document.getElementById("big"), function () { R.countUp(bn, tot, f0, "play"); }); }
+    R.hbar(document.getElementById("ch"), items, {
+      max: 830, title: "Gas immesso in rete dai rigassificatori italiani, media mensile",
+      aria: "Barre orizzontali, milioni di metri cubi al mese: " + items.map(function (d) { return d.k + " " + d.text; }).join("; ") + "."
+    });
+  }).catch(function (e) { R.fail("#ch", e); });
+})();
+</script>
+</body>
+</html>
